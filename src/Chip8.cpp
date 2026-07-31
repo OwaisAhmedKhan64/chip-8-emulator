@@ -97,3 +97,405 @@ bool Chip8::loadProgram(const std::string& filename)
 
     return true;
 }
+
+
+void Chip8::cycle()
+{
+    uint16_t opcode = (memory[pc] << 8) | memory[pc + 1];
+
+    pc += 2;
+
+    uint8_t X = (opcode & 0x0F00) >> 8;
+    uint8_t Y = (opcode & 0x00F0) >> 4;
+    uint8_t N = opcode & 0x000F;
+    uint8_t NN = opcode & 0x00FF;
+    uint16_t NNN = opcode & 0x0FFF;
+
+    uint8_t opCategory = (opcode & 0xF000) >> 12;
+
+    switch (opCategory)
+    {
+        case 0x0:
+        {
+            switch (NN)
+            {
+                case 0xE0:
+                {
+                    for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++)
+                    {
+                        display[i] = 0x00;
+                    }
+                    break;
+                }
+                
+                case 0xEE:
+                {
+                    if (sp > 0)
+                    {
+                        sp--;
+                        pc = stack[sp];
+                    }
+                }
+                break;
+            }
+            break;
+        }
+
+        case 0x1:
+        {
+            pc = NNN;
+            break;
+        }
+
+        case 0x2:
+        {
+            if (sp < STACK_SIZE)
+            {
+                stack[sp] = pc;
+                sp++;
+            }
+            break;
+        }
+
+        case 0x3:
+        {
+            if (V[X] == NN)
+            {
+                pc += 2;
+            }
+            break;
+        }
+
+        case 0x4:
+        {
+            if (V[X] != NN)
+            {
+                pc += 2;
+            }
+            break;
+        }
+
+        case 0x5:
+        {
+            if (N == 0x0)
+            {
+                if (V[X] == V[Y])
+                {
+                    pc += 2;
+                }
+            }
+            break;
+        }
+
+        case 0x6:
+        {
+            V[X] = NN;
+            break;
+        }
+
+        case 0x7:
+        {
+            V[X] += NN;
+            break;
+        }
+
+        case 0x8:
+        {
+            switch (N)
+            {
+                case 0x0:
+                {
+                    V[X] = V[Y];
+                    break;
+                }
+
+                case 0x1:
+                {
+                    V[X] |= V[Y];
+                    break;
+                }
+
+                case 0x2:
+                {
+                    V[X] &= V[Y];
+                    break;
+                }
+
+                case 0x3:
+                {
+                    V[X] ^= V[Y];
+                    break;
+                }
+
+                case 0x4:
+                {
+                    uint16_t sum = V[X] + V[Y];
+
+                    if (sum > 0xFF)
+                    {
+                        V[0xF] = 1;
+                    }
+                    else
+                    {
+                        V[0xF] = 0;
+                    }
+
+                    V[X] = sum & 0xFF;
+                    break;
+                }
+
+                case 0x5:
+                {
+                    uint8_t flag;
+
+                    if (V[X] >= V[Y])
+                    {
+                        flag = 1;
+                    }
+                    else
+                    {
+                        flag = 0;
+                    }
+
+                    V[X] = V[X] - V[Y];
+                    V[0xF] = flag;
+                    break;
+                }
+
+                case 0x6:
+                {
+                    V[0xF] = V[X] & 0x01;
+                    V[X] >>= 1;
+                    break;
+                }
+
+                case 0x7:
+                {
+                    uint8_t flag;
+                    
+                    if (V[Y] >= V[X])
+                    {
+                        flag = 1;
+                    }
+                    else
+                    {
+                        flag = 0;
+                    }
+
+                    V[X] = V[Y] - V[X];
+                    V[0xF] = flag;
+                    break;
+                }
+
+                case 0xE:
+                {
+                    V[0xF] = (V[X] & 0x80) >> 7;
+                    V[X] <<= 1;
+                    break;
+                }
+            }
+            break;
+        }
+
+        case 0x9:
+        {
+            if (N == 0x0)
+            {
+                if (V[X] != V[Y])
+                {
+                    pc += 2;
+                }
+            }
+            break;
+        }
+
+        case 0xA:
+        {
+            I = NNN;
+            break;
+        }
+
+        case 0xB:
+        {
+            pc = NNN + V[0];
+            break;
+        }
+
+        case 0xC:
+        {
+            V[X] = randomByte(randomEngine) & NN;
+            break;
+        }
+
+        case 0xD:
+        {
+            int x = V[X] % DISPLAY_WIDTH;
+            int y = V[Y] % DISPLAY_HEIGHT;
+
+            V[0xF] = 0;
+
+            for (int row = 0; row < N; row++)
+            {
+                uint8_t spriteByte = memory[I + row];
+
+                if (y + row >= DISPLAY_HEIGHT)
+                {
+                    break;
+                }
+
+                for (int col = 0; col < 8; col++)
+                {
+                    if (x + col >= DISPLAY_WIDTH)
+                    {
+                        break;
+                    }
+                    
+                    uint8_t state = spriteByte & (0x80 >> col);
+                    
+                    if (state != 0)
+                    {
+                        int pixelIndex = (x + col) + ((y + row) * DISPLAY_WIDTH);
+
+                        if (display[pixelIndex] == 0xFF)
+                        {
+                            V[0xF] = 1;
+                        }
+                        display[pixelIndex] ^= 0xFF;
+                    }
+                }
+            }
+            break;
+        }
+
+        case 0xE:
+        {
+            switch (NN)
+            {
+                case 0x9E:
+                {
+                    if (keypad[V[X]] != 0)
+                    {
+                        pc += 2;
+                    }
+                    break;
+                }
+
+                case 0xA1:
+                {
+                    if (keypad[V[X]] == 0)
+                    {
+                        pc += 2;
+                    }
+                    break;
+                }
+            }
+            break;
+        }
+
+        case 0xF:
+        {
+            switch (NN)
+            {
+                case 0x07:
+                {
+                    V[X] = delayTimer;
+                    break;
+                }
+
+                case 0x0A:
+                {
+                    bool keyPressed = false;
+
+                    for (uint8_t i = 0; i < KEYPAD_SIZE; i++)
+                    {
+                        if (keypad[i] != 0)
+                        {
+                            V[X] = i;
+                            keyPressed = true;
+                            break;
+                        }
+                    }
+
+                    if (!keyPressed)
+                    {
+                        pc -= 2;
+                    }
+                    break;
+                }
+
+                case 0x15:
+                {
+                    delayTimer = V[X];
+                    break;
+                }
+
+                case 0x18:
+                {
+                    soundTimer = V[X];
+                    break;
+                }
+                
+                case 0x1E:
+                {
+                    I += V[X];
+                    break;
+                }
+
+                case 0x29:
+                {
+                    I = FONTSET_START_ADDRESS + ((V[X] & 0x0F) * 5);
+                    break;
+                }
+
+                case 0x33:
+                {
+                    if (I + 2 < MEMORY_SIZE)
+                    {
+                        memory[I] = V[X] / 100;
+                        memory[I + 1] = (V[X] / 10) % 10;
+                        memory[I + 2] = V[X] % 10;
+                    }
+                    break;
+                }
+
+                case 0x55:
+                {
+                    for (int i = 0; i <= X; i++)
+                    {
+                        if (I + i < MEMORY_SIZE)
+                        {
+                            memory[I + i] = V[i];
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+                    break;
+                }
+
+                case 0x65:
+                {
+                    for (int i = 0; i <= X; i++)
+                    {
+                        if (I + i < MEMORY_SIZE)
+                        {
+                            V[i] = memory[I + i];
+                        }
+                        else
+                        {
+                            break;
+                        }
+                    }
+                    break;
+                }
+            }    
+            break;
+        }
+
+        default:
+        {
+            break;
+        }
+    }
+}
