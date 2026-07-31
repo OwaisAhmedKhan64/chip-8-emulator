@@ -152,6 +152,7 @@ void Chip8::cycle()
             if (sp < STACK_SIZE)
             {
                 stack[sp] = pc;
+                pc = NNN;
                 sp++;
             }
             break;
@@ -497,5 +498,15 @@ void Chip8::cycle()
         {
             break;
         }
+    }
+
+    if (delayTimer > 0)
+    {
+        delayTimer--;
+    }
+
+    if (soundTimer > 0)
+    {
+        soundTimer--;
     }
 }
