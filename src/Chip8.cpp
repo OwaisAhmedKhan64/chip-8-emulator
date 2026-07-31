@@ -8,18 +8,16 @@ Chip8::Chip8()
 
 void Chip8::initialize()
 {
-    pc = 0x200;
+    pc = START_ADDRESS;
     I = 0x000;
     sp = 0x0;
     delayTimer = 0x00;
     soundTimer = 0x00;
 
-    for (int i = 0; i < 4096; i++)
+    for (int i = 0; i < MEMORY_SIZE; i++)
     {
         memory[i] = 0x00;
     }
-
-    const unsigned int FONTSET_SIZE = 80;
 
     uint8_t fontset[FONTSET_SIZE] =
     {
@@ -41,32 +39,34 @@ void Chip8::initialize()
         0xF0, 0x80, 0xF0, 0x80, 0x80  // F
     };
 
-    const uint8_t FONTSET_START_ADDRESS = 0x50;
-
     for (int i = 0; i < FONTSET_SIZE; i++)
     {
         memory[FONTSET_START_ADDRESS + i] = fontset[i];
     }
 
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < REGISTER_COUNT; i++)
     {
         V[i] = 0x00;
     }
 
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < STACK_SIZE; i++)
     {
         stack[i] = 0x0000;
     }
 
-    for (int i = 0; i < 64 * 32; i++)
+    for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++)
     {
         display[i] = 0x00;
     }
 
-    for (int i = 0; i < 16; i++)
+    for (int i = 0; i < KEYPAD_SIZE; i++)
     {
         keypad[i] = 0x00;
     }
+
+    std::random_device rd;
+    randomEngine.seed(rd());
+    randomByte = std::uniform_int_distribution<uint8_t>(0, 255);
 }
 
 bool Chip8::loadProgram(const std::string& filename)
@@ -79,17 +79,21 @@ bool Chip8::loadProgram(const std::string& filename)
     }
     
     std::streampos size = file.tellg();
-    const std::size_t MAX_SIZE = sizeof(memory) - 0x0200;
+    const std::size_t MAX_SIZE = MEMORY_SIZE - START_ADDRESS;
 
-    if (size > MAX_SIZE)
+    if (size <= 0 || size > MAX_SIZE)
     {
         file.close();
         return false;
     }
 
     file.seekg(0, std::ios::beg);
-    file.read(reinterpret_cast<char*>(&memory[0x0200]), size);
-    file.close();
+    file.read(reinterpret_cast<char*>(&memory[START_ADDRESS]), size);
+    
+    if (!file)
+    {
+        return false;
+    }
 
     return true;
 }
