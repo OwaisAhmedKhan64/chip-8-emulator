@@ -38,4 +38,5 @@ public:
     void initialize();
     bool loadProgram(const std::string& filename);
     void cycle();
+    void decrementTimers();
 };

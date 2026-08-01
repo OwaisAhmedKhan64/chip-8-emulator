@@ -36,11 +36,14 @@ int main(int argc, char* argv[])
     bool quit = false;
 
     while (!quit)
-    {
+    {   
         quit = platform.processInput(chip8.keypad);
-
-        chip8.cycle();
-
+        
+        for (int i = 0; i < 12; i++)
+        {
+            chip8.cycle();
+        }
+        
         for (int i = 0; i < Chip8::DISPLAY_WIDTH * Chip8::DISPLAY_HEIGHT; i++)
         {
             if (chip8.display[i] != 0)
@@ -53,9 +56,11 @@ int main(int argc, char* argv[])
             }
         }
 
+        chip8.decrementTimers();
+
         platform.update(pixels, pitch);
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        std::this_thread::sleep_for(std::chrono::milliseconds(16));
     }
 
     return 0;

@@ -499,12 +499,14 @@ void Chip8::cycle()
             break;
         }
     }
+}
 
+void Chip8::decrementTimers()
+{
     if (delayTimer > 0)
     {
         delayTimer--;
     }
-
     if (soundTimer > 0)
     {
         soundTimer--;
