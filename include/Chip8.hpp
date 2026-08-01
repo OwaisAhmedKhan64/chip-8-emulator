@@ -39,4 +39,6 @@ public:
     bool loadProgram(const std::string& filename);
     void cycle();
     void decrementTimers();
+
+    uint8_t getSoundTimer() const;
 };

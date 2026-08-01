@@ -3,7 +3,7 @@
 
 Platform::Platform(const char* title, int windowWidth, int windowHeight, int textureWidth, int textureHeight)
 {
-    if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) < 0)
     {
         std::cerr << "SDL could not initialize. SDL Error: " << SDL_GetError() << std::endl;
     }
@@ -41,10 +41,26 @@ Platform::Platform(const char* title, int windowWidth, int windowHeight, int tex
     {
         std::cerr << "Texture could not be created. SDL Error: " << SDL_GetError() << std::endl;
     }
+
+    SDL_AudioSpec desiredSpec;
+    desiredSpec.freq = 44100;
+    desiredSpec.format = AUDIO_S16SYS;
+    desiredSpec.channels = 1;
+    desiredSpec.samples = 2048;
+    desiredSpec.callback = audioCallback;
+    desiredSpec.userdata = nullptr;
+
+    audioDevice = SDL_OpenAudioDevice(nullptr, 0, &desiredSpec, nullptr, 0);
+
+    if (audioDevice == 0)
+    {
+        std::cerr << "Audio Device could not be created. SDL Error: " << SDL_GetError() << std::endl;
+    }
 }
 
 Platform::~Platform()
 {
+    SDL_CloseAudioDevice(audioDevice);
     SDL_DestroyTexture(texture);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
@@ -196,4 +212,41 @@ bool Platform::processInput(uint8_t* keys)
     }
 
     return quit;
+}
+
+void Platform::audioCallback(void* userdata, uint8_t* stream, int len)
+{
+    static uint32_t sampleCount = 0;
+    const int16_t AMPLITUDE = 3000;
+    const int SAMPLE_RATE = 44100;
+    const int FREQUENCY = 441;
+    const int HALF_PERIOD = SAMPLE_RATE / (FREQUENCY * 2);
+
+    int16_t* buffer = reinterpret_cast<int16_t*>(stream);
+    int length = len / sizeof(int16_t);
+
+    for (int i = 0; i < length; i++)
+    {
+        if ((sampleCount / HALF_PERIOD) % 2 == 0)
+        {
+            buffer[i] = AMPLITUDE;
+        }
+        else
+        {
+            buffer[i] = -AMPLITUDE;
+        }
+        sampleCount++;
+    }
+}
+
+void Platform::beep(bool play)
+{
+    if (play)
+    {
+        SDL_PauseAudioDevice(audioDevice, 0);
+    }
+    else
+    {
+        SDL_PauseAudioDevice(audioDevice, 1);
+    }
 }

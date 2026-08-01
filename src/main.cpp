@@ -58,6 +58,8 @@ int main(int argc, char* argv[])
 
         chip8.decrementTimers();
 
+        platform.beep(chip8.getSoundTimer() > 0);
+
         platform.update(pixels, pitch);
 
         std::this_thread::sleep_for(std::chrono::milliseconds(16));

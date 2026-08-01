@@ -512,3 +512,8 @@ void Chip8::decrementTimers()
         soundTimer--;
     }
 }
+
+uint8_t Chip8::getSoundTimer() const
+{
+    return soundTimer;
+}
