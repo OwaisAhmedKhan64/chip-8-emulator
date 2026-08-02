@@ -35,8 +35,16 @@ int main(int argc, char* argv[])
 
     bool quit = false;
 
+    const uint32_t FRAME_RATE = 60;
+    const uint32_t TARGET_FRAME_TIME = 1000 / FRAME_RATE;
+
+    uint32_t frameCount = 0;
+    uint32_t fpsTimer = SDL_GetTicks();
+
     while (!quit)
     {   
+        uint32_t frameStart = SDL_GetTicks();
+
         quit = platform.processInput(chip8.keypad);
         
         for (int i = 0; i < 12; i++)
@@ -62,7 +70,20 @@ int main(int argc, char* argv[])
 
         platform.update(pixels, pitch);
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(16));
+        uint32_t frameTime = SDL_GetTicks() - frameStart;
+
+        if (frameTime < TARGET_FRAME_TIME)
+        {
+            SDL_Delay(TARGET_FRAME_TIME - frameTime);
+        }
+
+        frameCount++;
+
+        if (SDL_GetTicks() - fpsTimer >= 1000)
+        {
+            frameCount = 0;
+            fpsTimer = SDL_GetTicks();
+        }
     }
 
     return 0;
