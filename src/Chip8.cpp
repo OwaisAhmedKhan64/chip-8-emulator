@@ -346,6 +346,14 @@ void Chip8::cycle()
 
         case 0xD:
         {
+            if (hasDrawnThisFrame)
+            {
+                pc -= 2;
+                break;
+            }
+
+            hasDrawnThisFrame = true;
+
             int x = V[X] % DISPLAY_WIDTH;
             int y = V[Y] % DISPLAY_HEIGHT;
 
@@ -373,7 +381,7 @@ void Chip8::cycle()
                     {
                         int pixelIndex = (x + col) + ((y + row) * DISPLAY_WIDTH);
 
-                        if (display[pixelIndex] == 0xFF)
+                        if (display[pixelIndex] != 0x00)
                         {
                             V[0xF] = 1;
                         }
@@ -521,6 +529,8 @@ void Chip8::cycle()
 
 void Chip8::decrementTimers()
 {
+    hasDrawnThisFrame = false;
+    
     if (delayTimer > 0)
     {
         delayTimer--;

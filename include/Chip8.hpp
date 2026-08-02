@@ -26,6 +26,7 @@ private:
     uint8_t sp;                 // Stack Pointer
     uint8_t delayTimer;         // Delay Timer
     uint8_t soundTimer;         // Sound Timer
+    bool hasDrawnThisFrame;
 
     std::default_random_engine randomEngine;
     std::uniform_int_distribution<uint8_t> randomByte;
