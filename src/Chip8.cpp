@@ -213,24 +213,29 @@ void Chip8::cycle()
                 case 0x1:
                 {
                     V[X] |= V[Y];
+                    V[0xF] = 0;
                     break;
                 }
 
                 case 0x2:
                 {
                     V[X] &= V[Y];
+                    V[0xF] = 0;
                     break;
                 }
 
                 case 0x3:
                 {
                     V[X] ^= V[Y];
+                    V[0xF] = 0;
                     break;
                 }
 
                 case 0x4:
                 {
                     uint16_t sum = V[X] + V[Y];
+
+                    V[X] = sum & 0xFF;
 
                     if (sum > 0xFF)
                     {
@@ -241,7 +246,6 @@ void Chip8::cycle()
                         V[0xF] = 0;
                     }
 
-                    V[X] = sum & 0xFF;
                     break;
                 }
 
@@ -265,8 +269,14 @@ void Chip8::cycle()
 
                 case 0x6:
                 {
-                    V[0xF] = V[X] & 0x01;
-                    V[X] >>= 1;
+                    V[0xF] = V[Y] & 0x01;
+
+                    if (X != 0xF)
+                    {
+                        // V[X] >>= 1;
+                        V[X] = V[Y] >> 1;
+                    }
+                    
                     break;
                 }
 
@@ -290,8 +300,14 @@ void Chip8::cycle()
 
                 case 0xE:
                 {
-                    V[0xF] = (V[X] & 0x80) >> 7;
-                    V[X] <<= 1;
+                    V[0xF] = (V[Y] & 0x80) >> 7;
+
+                    if (X != 0xF)
+                    {
+                        // V[X] <<= 1;
+                        V[X] = V[Y] << 1;
+                    }
+                    
                     break;
                 }
             }
@@ -463,9 +479,10 @@ void Chip8::cycle()
                 {
                     for (int i = 0; i <= X; i++)
                     {
-                        if (I + i < MEMORY_SIZE)
+                        if (I < MEMORY_SIZE)
                         {
-                            memory[I + i] = V[i];
+                            memory[I] = V[i];
+                            I++;
                         }
                         else
                         {
@@ -479,9 +496,10 @@ void Chip8::cycle()
                 {
                     for (int i = 0; i <= X; i++)
                     {
-                        if (I + i < MEMORY_SIZE)
+                        if (I < MEMORY_SIZE)
                         {
-                            V[i] = memory[I + i];
+                            V[i] = memory[I];
+                            I++;
                         }
                         else
                         {
