@@ -44,9 +44,9 @@ If you want to run the emulator without installing C++ compilers or CMake:
    ```
 
 #### Running the Compiled Binary
-Run the generated executable from your terminal by passing a programs file path:
+Run the generated executable from your terminal by passing a programs file path (an example is given below):
 ```powershell
-.\build\chip-8-emulator.exe programs/IBM_Logo.ch8
+.\build\chip-8-emulator.exe programs/2-ibm-logo.ch8
 ```
 
 ## Key Mappings
