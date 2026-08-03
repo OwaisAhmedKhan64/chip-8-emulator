@@ -67,6 +67,8 @@ void Chip8::initialize()
     std::random_device rd;
     randomEngine.seed(rd());
     randomByte = std::uniform_int_distribution<uint8_t>(0, 255);
+
+    keyPressed = -1;
 }
 
 bool Chip8::loadProgram(const std::string& filename)
@@ -429,19 +431,24 @@ void Chip8::cycle()
 
                 case 0x0A:
                 {
-                    bool keyPressed = false;
-
-                    for (uint8_t i = 0; i < KEYPAD_SIZE; i++)
+                    if (keyPressed == -1)
                     {
-                        if (keypad[i] != 0)
+                        for (uint8_t i = 0; i < KEYPAD_SIZE; i++)
                         {
-                            V[X] = i;
-                            keyPressed = true;
-                            break;
+                            if (keypad[i] != 0)
+                            {
+                                keyPressed = i;
+                                break;
+                            }
                         }
+                        pc -= 2;
                     }
-
-                    if (!keyPressed)
+                    else if (keypad[keyPressed] == 0x00)
+                    {
+                        V[X] = keyPressed;
+                        keyPressed = -1;
+                    }
+                    else
                     {
                         pc -= 2;
                     }
