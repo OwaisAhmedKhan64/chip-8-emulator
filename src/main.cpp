@@ -37,6 +37,7 @@ int main(int argc, char* argv[])
 
     const uint32_t FRAME_RATE = 60;
     const uint32_t TARGET_FRAME_TIME = 1000 / FRAME_RATE;
+    const uint32_t CYCLES_PER_FRAME = 12;
 
     uint32_t frameCount = 0;
     uint32_t fpsTimer = SDL_GetTicks();
@@ -47,7 +48,7 @@ int main(int argc, char* argv[])
 
         quit = platform.processInput(chip8.keypad);
         
-        for (int i = 0; i < 12; i++)
+        for (int i = 0; i < CYCLES_PER_FRAME; i++)
         {
             chip8.cycle();
         }
